@@ -1,0 +1,444 @@
+================================================================================
+GIẢI ĐÁP CHI TIẾT 60 CÂU HỎI VẤN ĐÁP BÀI 4 & BÀI 5 - THỰC HÀNH LẬP TRÌNH MẠNG
+(Kèm dẫn chứng trực tiếp từ mã nguồn project Bai4_XuLyLuong và Bai5_TCP_FTP)
+================================================================================
+
+============================================================
+PHẦN 1: BÀI 4 - XỬ LÝ LUỒNG & ĐA LUỒNG (CÂU 1 - 30)
+============================================================
+
+1. Trong lập trình, luồng được hiểu là gì? Trong Java, thành phần nào chịu trách nhiệm quản lý hoạt động của các luồng?
+Trả lời:
+- Luồng (Thread) về cơ bản là một tiến trình con (sub-process), là đơn vị xử lý nhỏ nhất của máy tính có thể thực hiện một công việc riêng biệt bên trong một tiến trình lớn hơn. Một ứng dụng Java ngoài luồng chính (main thread) chạy hàm main() còn có thể tạo ra nhiều luồng phụ thực thi song song để chương trình chạy nhanh và hiệu quả hơn.
+- Trong Java, Máy ảo Java (JVM - Java Virtual Machine) kết hợp với bộ lập lịch luồng của hệ điều hành (OS Thread Scheduler) chịu trách nhiệm quản lý, cấp phát thời gian CPU và điều phối hoạt động của các luồng.
+
+2. Đa nhiệm theo tiến trình và đa nhiệm theo luồng khác nhau cơ bản ở điểm nào?
+Trả lời:
+- Đa nhiệm dựa trên đơn tiến trình (Multiprocessing): Mỗi tiến trình (Process) được hệ điều hành cấp phát một vùng bộ nhớ hoàn toàn riêng biệt. Việc giao tiếp và chuyển đổi ngữ cảnh (context switch) giữa các tiến trình tốn nhiều tài nguyên và thời gian hơn.
+- Đa nhiệm dựa trên luồng (Multithreading): Nhiều luồng nằm bên trong cùng một tiến trình và chia sẻ chung một vùng bộ nhớ (Shared Memory / Heap) cũng như tài nguyên của tiến trình đó.
+- Dẫn chứng từ code Bài 4 (`Bai4_XuLyLuong`): Trong `frmBalls.java` và `Balls.java`, mỗi lần bấm nút Start là tạo một luồng `Balls` mới (`new Balls(canvas).start()`), nhưng tất cả các luồng này đều chạy chung trong một tiến trình JVM duy nhất và cùng chia sẻ vùng nhớ của đối tượng khung vẽ `canvas` (`JPanel`).
+
+3. Tại sao khi cần xử lý song song trong một ứng dụng, người ta thường ưu tiên dùng đa luồng hơn là tạo nhiều tiến trình riêng biệt?
+Trả lời:
+- Tiết kiệm bộ nhớ: Các luồng dùng chung vùng nhớ của tiến trình cha thay vì phải cấp phát vùng nhớ riêng biệt cho từng tiến trình.
+- Tốc độ chuyển đổi ngữ cảnh nhanh hơn: CPU chuyển đổi qua lại giữa các luồng trong cùng tiến trình tốn ít chi phí hơn rất nhiều so với chuyển đổi giữa các tiến trình độc lập.
+- Giao tiếp dữ liệu dễ dàng: Vì dùng chung bộ nhớ, các luồng có thể trao đổi dữ liệu trực tiếp qua biến/đối tượng dùng chung (như `SharedFileController` trong `BaiTap3_DongBoHoa.java` hay `JPanel canvas` trong `frmBalls.java`), không cần cơ chế IPC phức tạp giữa các tiến trình.
+
+4. Em hãy nêu 2 ưu điểm rõ rệt của việc dùng đa luồng trong các phần mềm có giao diện người dùng.
+Trả lời:
+- Không làm đơ / chặn giao diện người dùng (UI không bị treo): Luồng chính (Event Dispatch Thread - EDT của Swing) tiếp tục lắng nghe thao tác chuột, bấm nút, đóng cửa sổ, trong khi các tác vụ nặng hoặc vòng lặp dài được đẩy sang luồng phụ.
+  + Dẫn chứng từ code: Ở `frmBall.java` (đơn luồng), `b1.bounce()` chạy trực tiếp trên luồng giao diện nên nút `Start` bị đơ không bấm tiếp được cho đến khi chạy hết 1000 bước. Ngược lại, ở `frmBalls.java` (đa luồng), `b.start()` chạy trong `Thread` riêng nên người dùng bấm `Start` liên tục vẫn phản hồi tức thì.
+- Thực hiện đồng thời nhiều tác vụ để tiết kiệm thời gian và tăng trải nghiệm: Ví dụ vừa hiển thị nhiều quả bóng di chuyển cùng lúc (`Balls.java`), hoặc ở Bài 5 (`frmQuetPort.java`) vừa quét port ở luồng nền (`new Thread(() -> { ... }).start()`) vừa cập nhật từng port tìm thấy lên `JTextArea` qua `SwingUtilities.invokeLater(...)`.
+
+5. Em hãy nêu 2 nhược điểm hoặc khó khăn khi lập trình ứng dụng có quá nhiều luồng chạy song song.
+Trả lời:
+- Càng nhiều luồng thì việc kiểm soát, theo dõi và gỡ lỗi càng phức tạp (thứ tự thực thi không cố định).
+- Phát sinh vấn đề tranh chấp bộ nhớ / tài nguyên chung và đòi hỏi cơ chế đồng bộ hóa dữ liệu phức tạp (dễ gặp lỗi sai lệch dữ liệu, dead lock hoặc luồng chạy lãng phí tài nguyên).
+
+6. Trong một chương trình có nhiều luồng chạy độc lập, nếu một luồng phụ gặp lỗi ngoại lệ bất ngờ thì có làm chết ngay các luồng khác không? Vì sao?
+Trả lời:
+- Không làm chết ngay các luồng khác. Vì mỗi luồng có ngăn xếp thực thi (call stack) và luồng điều khiển độc lập; ngoại lệ chưa được bắt chỉ làm kết thúc riêng luồng xảy ra lỗi đó, còn các luồng khác (kể cả luồng chính) vẫn tiếp tục chạy bình thường.
+- Dẫn chứng từ code: Trong `Bai5_TCP_FTP/src/bai5_th1/ServerThread.java`, mỗi kết nối Client chạy trên một `ServerThread` riêng. Nếu một client ngắt kết nối đột ngột gây lỗi trong `run()`, khối `catch (Exception e)` và `finally { socket.close(); }` chỉ xử lý và kết thúc riêng luồng của client đó, còn `TCPServer` và các `ServerThread` của những client khác vẫn hoạt động bình thường.
+
+7. Hiện tượng khóa chết trong lập trình đa luồng là gì?
+Trả lời:
+- Khóa chết (Deadlock) là tình trạng hai hay nhiều luồng rơi vào trạng thái chờ đợi lẫn nhau vô thời hạn: luồng A đang giữ tài nguyên X và chờ lấy tài nguyên Y, trong khi luồng B đang giữ tài nguyên Y và chờ lấy tài nguyên X. Kết quả là không luồng nào chạy tiếp được và chương trình bị treo vĩnh viễn.
+- Ngoài ra khi dùng `wait()` / `notifyAll()` (như trong `BaiTap3_DongBoHoa.java`), nếu luồng ghi kết thúc mà quên gọi `markFinished()` và `notifyAll()`, luồng đọc sẽ kẹt mãi trong `while (!hasNewData && !finished) { wait(); }`.
+
+8. Vòng đời của một luồng từ lúc mới tạo cho đến khi kết thúc gồm những trạng thái chính nào?
+Trả lời:
+Theo tài liệu Bài 4 (Hình 2: Vòng đời của luồng trong Java), vòng đời gồm 5 trạng thái chính:
+1. New (Mới tạo): Vừa khởi tạo đối tượng luồng bằng `new` nhưng chưa gọi `start()`. Ví dụ: `Balls b = new Balls(canvas);`.
+2. Runnable (Sẵn sàng chạy / Đang chạy): Sau khi gọi `b.start()`, luồng sẵn sàng chờ bộ lập lịch cấp CPU để thực thi `run()`.
+3. Waiting / Timed Waiting (Chờ đợi / Chờ có thời hạn): Khi gọi `wait()`, `join()` (Waiting) hoặc `sleep(5)` (Timed Waiting). Khi hết giờ `sleep` hoặc được `notifyAll()`, luồng quay lại Runnable.
+4. Blocked (Bị chặn): Khi luồng chờ vào một khối `synchronized` đang bị luồng khác giữ khóa (lock), hoặc chờ tác vụ I/O hoàn tất.
+5. Terminated (Kết thúc): Khi hàm `run()` thực thi xong toàn bộ câu lệnh hoặc thoát do ngoại lệ chưa được xử lý.
+
+9. Trong Java có mấy cách phổ biến để tạo ra một luồng mới? Kể tên các cách đó.
+Trả lời:
+Có 2 cách phổ biến trong Java:
+- Cách 1: Tạo lớp kế thừa (`extends`) từ lớp `java.lang.Thread` và ghi đè (override) phương thức `run()`.
+  + Dẫn chứng từ code:
+    * `public class Balls extends Thread` (`Bai4_XuLyLuong/src/bai4/Balls.java`)
+    * `public class FileTWrite extends Thread` (`Bai4_XuLyLuong/src/bai4/FileTWrite.java`)
+    * `public class FileTReader extends Thread` (`Bai4_XuLyLuong/src/bai4/FileTReader.java`)
+- Cách 2: Tạo lớp cài đặt (`implements`) giao diện `java.lang.Runnable`, hiện thực phương thức `run()`, sau đó truyền đối tượng đó vào `new Thread(target)`.
+  + Dẫn chứng từ code:
+    * `public class ServerThread implements Runnable` trong `bai5_th1/ServerThread.java` và `bai5_th2/ServerThread.java`, trong constructor gọi `new Thread(this).start();`
+    * `public class ThreadChat implements Runnable` trong `bai5_th3/ThreadChat.java`, gọi `new Thread(this).start();`
+    * Hoặc dùng biểu thức lambda (cài đặt `Runnable`) như `new Thread(() -> { ... }).start();` trong `BaiTap3_DongBoHoa.java` và `frmQuetPort.java`.
+
+10. Khi muốn một luồng bắt đầu chạy song song, tại sao phải gọi lệnh khởi động luồng chứ không gọi trực tiếp hàm chứa nội dung xử lý bên trong nó?
+Trả lời:
+- Phải gọi `start()` chứ không gọi trực tiếp `run()`.
+- Lý do: Gọi `start()` sẽ yêu cầu JVM tạo ra một luồng thực thi mới ở mức hệ điều hành, cấp ngăn xếp (stack) riêng rồi JVM tự động gọi `run()` bên trong luồng mới đó (chạy song song). Nếu gọi trực tiếp `run()`, nó chỉ là một lời gọi hàm bình thường chạy tuần tự ngay trên luồng hiện tại, không hề tạo ra đa luồng.
+- Dẫn chứng từ code: Trong `frmBalls.java`:
+  `Balls b = new Balls(canvas);`
+  `b.start();`
+  (Nếu đổi `b.start()` thành `b.run()` thì chương trình sẽ bị đơ y như `b1.bounce()` ở bài đơn luồng).
+
+11. Một đối tượng luồng sau khi đã chạy xong và kết thúc rồi thì có thể gọi khởi động lại lần thứ hai được không? Muốn chạy lại công việc đó thì làm sao?
+Trả lời:
+- Không thể gọi `start()` lại lần thứ hai trên cùng một đối tượng `Thread` đã kết thúc (Terminated). Nếu cố gọi lại `start()`, Java sẽ ném ra ngoại lệ `IllegalThreadStateException`.
+- Muốn chạy lại công việc đó thì phải tạo một đối tượng luồng mới (`new`) rồi gọi `start()` trên đối tượng mới.
+- Dẫn chứng từ code: Trong `frmBalls.java`, mỗi lần bấm nút `Start` là chương trình tạo một đối tượng mới hoàn toàn trong listener:
+  `Balls b = new Balls(canvas);`
+  `b.start();`
+
+12. Tác dụng của lệnh cho luồng tạm nghỉ một khoảng thời gian ngắn trong vòng lặp di chuyển hoặc xử lý là gì?
+Trả lời:
+- Tạm dừng luồng trong một số mili-giây (`Thread.sleep(5)` hoặc `sleep(5)`) để:
+  1. Giảm tốc độ vòng lặp xuống mức mắt người quan sát được chuyển động mượt mà của quả bóng (nếu không có `sleep`, vòng lặp `for` chạy hết 5000 bước trong vài mili-giây, bóng biến mất gần như tức thì).
+  2. Nhường quyền sử dụng CPU cho các luồng khác (như luồng vẽ giao diện hoặc các quả bóng khác) cùng thực thi, tránh chiếm dụng 100% CPU.
+- Dẫn chứng từ code: Trong `Ball.java` (`Thread.sleep(5);`) và `Balls.java` (`sleep(5);`).
+
+13. Tại sao khi gọi lệnh cho luồng tạm nghỉ trong Java, trình biên dịch luôn bắt buộc phải đặt lệnh đó trong khối bắt lỗi ngoại lệ?
+Trả lời:
+- Vì `Thread.sleep(...)` khai báo ném ra `InterruptedException` — đây là một Checked Exception (ngoại lệ kiểm tra lúc biên dịch). Khi một luồng khác gọi `interrupt()` để đánh thức/ngắt luồng đang ngủ, ngoại lệ này sẽ phát sinh. Do đó Java bắt buộc lập trình viên phải xử lý bằng `try-catch` (hoặc `throws InterruptedException`) mới biên dịch được.
+- Dẫn chứng từ code: Trong `Balls.java`:
+  ```java
+  try {
+      sleep(5);
+  } catch (InterruptedException ex) {
+      JOptionPane.showMessageDialog(null, ex.toString(), "Thong bao loi", JOptionPane.ERROR_MESSAGE);
+      break;
+  }
+  ```
+
+14. Trong khoảng thời gian một luồng đang tạm nghỉ, nó có chiếm CPU để tính toán không? Khi hết giờ nghỉ nó quay lại trạng thái nào?
+Trả lời:
+- Không chiếm CPU để tính toán. Khi gọi `sleep()`, luồng chuyển sang trạng thái Timed Waiting và trả CPU lại cho hệ điều hành phân phối cho các luồng khác.
+- Khi hết thời gian nghỉ, luồng không nhảy vào chạy ngay lập tức mà quay lại trạng thái **Runnable** (Sẵn sàng) để chờ bộ lập lịch luồng cấp CPU tiếp.
+
+15. Trong các chương trình có giao diện cửa sổ, tại sao không nên đặt các vòng lặp chạy lâu trực tiếp bên trong sự kiện bấm nút?
+Trả lời:
+- Trong Java Swing, sự kiện bấm nút (`ActionListener`) chạy trên luồng giao diện chính (Event Dispatch Thread - EDT). Nếu đặt vòng lặp chạy lâu trực tiếp trong sự kiện bấm nút, EDT sẽ bị giữ chặt không thể vẽ lại cửa sổ, không nhận click chuột, không kéo thả hoặc bấm nút khác được nữa, khiến toàn bộ giao diện bị treo ("Not Responding") cho đến khi vòng lặp kết thúc.
+- Dẫn chứng từ code:
+  + Trong `frmBall.java` (minh họa lỗi này): `btnStart.addActionListener(e -> { Ball b1 = new Ball(canvas); b1.bounce(); });` -> chạy `for (int i = 0; i < 1000; i++)` ngay trên EDT nên giao diện đơ trong lúc bóng chạy.
+  + Trong `frmQuetPort.java` (giải pháp đúng): Quét port đặt trong `new Thread(() -> { ... }).start();` nên giao diện không bị treo dù đang quét hàng nghìn port.
+
+16. Có nên tạo hàng nghìn luồng cùng lúc một cách không kiểm soát trong một phần mềm không? Hậu quả là gì?
+Trả lời:
+- Không nên.
+- Hậu quả:
+  1. Tốn rất nhiều bộ nhớ RAM (mỗi luồng Java được cấp phát bộ nhớ ngăn xếp stack riêng, thường từ vài trăm KB đến 1MB -> hàng nghìn luồng có thể gây tràn bộ nhớ `OutOfMemoryError`).
+  2. CPU phải liên tục chuyển đổi ngữ cảnh (context switching) giữa quá nhiều luồng, làm hiệu năng hệ thống sụt giảm nghiêm trọng thay vì nhanh hơn.
+  3. Có thể làm hệ thống hoặc máy ảo JVM bị treo/sập.
+
+17. Ở bài thực hành 1 (một quả banh chạy đơn luồng), khi bấm nút Bắt đầu nhiều lần liên tiếp thì chương trình xảy ra hiện tượng gì và vì sao?
+Trả lời:
+- Hiện tượng: Sau lần bấm nút `Start` đầu tiên, nút `Start` bị lún/đơ và các lần bấm tiếp theo **không tạo thêm quả banh nào chạy song song ngay lúc đó**. Các cú click chuột tiếp theo chỉ bị dồn vào hàng đợi sự kiện (Event Queue) và phải chờ quả banh thứ nhất chạy xong hết 1000 bước thì quả banh tiếp theo mới bắt đầu chạy tuần tự.
+- Vì sao: Trong `frmBall.java`, `b1.bounce()` chạy trực tiếp trên luồng giao diện chính (SingleThread), chiếm dụng toàn bộ luồng này cho đến khi vòng lặp `for (int i = 0; i < 1000; i++)` trong `Ball.bounce()` kết thúc.
+
+18. Để nâng cấp từ bài thực hành 1 (đơn luồng) sang bài thực hành 2 (nhiều quả banh chạy song song), cần sửa những điểm chính nào trong mã nguồn?
+Trả lời:
+Đối chiếu giữa `Ball.java` + `frmBall.java` và `Balls.java` + `frmBalls.java`:
+1. Cho lớp quả banh kế thừa `Thread`:
+   `public class Ball` -> `public class Balls extends Thread`
+2. Đổi phương thức `public void bounce()` thành `public void run()` (ghi đè `@Override public void run()` của `Thread`) để code vòng lặp di chuyển được thực thi trên luồng mới (tăng vòng lặp từ 1000 lên 5000 nếu muốn bóng chạy lâu hơn).
+3. Trong sự kiện bấm nút `Start` của Form (`frmBalls.java`), thay vì gọi trực tiếp `b1.bounce()`, ta gọi phương thức khởi động luồng:
+   `Balls b = new Balls(canvas);`
+   `b.start();`
+
+19. Trong bài vẽ quả banh di chuyển trên khung vẽ, làm thế nào chương trình xóa vị trí cũ để tạo cảm giác quả banh đang chạy chứ không bị kéo thành vệt dài?
+Trả lời:
+- Chương trình sử dụng chế độ vẽ XOR (`g.setXORMode(Color.CYAN)` trong `Ball.java` và `g.setXORMode(Color.GREEN)` trong `Balls.java`).
+- Nguyên lý: Khi vẽ một hình tròn đúng tại tọa độ cũ `(x, y)` bằng chế độ XOR, các pixel vừa vẽ sẽ tự triệt tiêu hình tròn cũ trước đó (trả lại màu nền ban đầu). Sau đó chương trình cập nhật tọa độ mới (`x += dx; y += dy;`) rồi vẽ lại `g.fillOval(x, y, XSIZE, YSIZE);` ở vị trí mới. Nhờ vậy vị trí cũ bị xóa sạch trước khi vẽ vị trí mới.
+- Dẫn chứng từ code (`Ball.java` / `Balls.java`):
+  ```java
+  g.setXORMode(Color.CYAN);
+  g.fillOval(x, y, XSIZE, YSIZE); // xóa hình cũ tại (x, y)
+  x += dx;
+  y += dy;
+  // ... kiểm tra đụng cạnh ...
+  g.fillOval(x, y, XSIZE, YSIZE); // vẽ hình mới tại (x, y) mới
+  ```
+
+20. Trong bài thực hành quả banh, làm sao chương trình biết được khi nào quả banh đụng 4 cạnh khung vẽ và xử lý đổi hướng thế nào?
+Trả lời:
+- Chương trình lấy kích thước hiện tại của khung vẽ bằng `Dimension d = box.getSize();` rồi kiểm tra tọa độ `(x, y)` và kích thước quả banh `(XSIZE, YSIZE)` với 4 biên:
+  + Cạnh trái: `if (x < 0)` -> đặt lại `x = 0;` và đảo dấu vận tốc ngang `dx = -dx;`
+  + Cạnh phải: `if (x + XSIZE >= d.getWidth())` -> đặt lại `x = Math.max(0, (int) d.getWidth() - XSIZE);` và đảo dấu `dx = -dx;`
+  + Cạnh trên: `if (y < 0)` -> đặt lại `y = 0;` và đảo dấu vận tốc dọc `dy = -dy;`
+  + Cạnh dưới: `if (y + YSIZE >= d.getHeight())` -> đặt lại `y = Math.max(0, (int) d.getHeight() - YSIZE);` và đảo dấu `dy = -dy;`
+- Việc đảo dấu `dx = -dx` hoặc `dy = -dy` giúp quả banh bật ngược trở lại đúng hướng phản xạ.
+
+21. Nếu muốn quả banh trong bài thực hành di chuyển nhanh hơn hoặc chậm hơn, em có thể thay đổi những yếu tố nào trong code?
+Trả lời:
+Có 2 yếu tố chính trong `Ball.java` / `Balls.java`:
+- Yếu tố 1 — Thời gian ngủ trong `sleep(...)`: Giảm số mili-giây (ví dụ từ `sleep(5)` xuống `sleep(1)`) làm bóng chạy nhanh hơn; tăng lên (ví dụ `sleep(20)`) làm bóng chạy chậm lại.
+- Yếu tố 2 — Bước nhảy tọa độ `dx`, `dy`: Tăng giá trị `dx = 2; dy = 2;` lên lớn hơn (ví dụ `dx = 5; dy = 5;`) thì mỗi bước bóng dịch chuyển xa hơn -> chạy nhanh hơn; giảm xuống `1` thì chạy chậm hơn.
+
+22. Ở bài thực hành 2 (đa luồng), nếu người dùng bấm nút Bắt đầu 5 lần liên tiếp thì điều gì diễn ra trên khung vẽ và bên trong chương trình?
+Trả lời:
+- Trên khung vẽ: Lần lượt xuất hiện 5 quả banh cùng chạy và nảy song song trên `canvas`, không cần đợi quả banh trước dừng mới chạy quả banh sau.
+- Bên trong chương trình: Mỗi lần bấm `Start`, sự kiện tạo ra 1 đối tượng `Balls` mới và gọi `b.start()`, nên có 5 luồng `Balls` riêng biệt cùng tồn tại và chạy song song với luồng giao diện chính (EDT).
+
+23. Khi nhiều luồng quả banh cùng chạy trong bài thực hành 2, chúng cùng chia sẻ và tác động lên tài nguyên chung nào?
+Trả lời:
+- Chúng cùng chia sẻ và tác động lên đối tượng khung vẽ `canvas` (kiểu `JPanel`, được truyền vào biến `private JPanel box;` trong `Balls(JPanel p)`), cụ thể là cùng lấy ngữ cảnh đồ họa `box.getGraphics()` để vẽ lên bề mặt của `JPanel` đó.
+
+24. Trong hàm di chuyển quả banh, nếu quên kiểm tra điều kiện chạm cạnh phải hoặc cạnh dưới của khung vẽ thì trên màn hình sẽ thấy hiện tượng gì?
+Trả lời:
+- Nếu quên kiểm tra `x + XSIZE >= d.getWidth()` (cạnh phải) hoặc `y + YSIZE >= d.getHeight()` (cạnh dưới), thì khi `x` hoặc `y` tăng vượt quá kích thước khung vẽ `box`, `dx` và `dy` sẽ không bị đảo dấu. Quả banh sẽ chạy thẳng xuyên qua mép phải hoặc mép dưới ra ngoài vùng hiển thị của `JPanel` và biến mất khỏi màn hình luôn, không bao giờ bật ngược trở lại.
+
+25. Ở bài tập tạo 3 luồng ghi 3 tập tin khác nhau chạy song song, điểm lợi so với việc ghi tuần tự từng tập tin một là gì?
+Trả lời:
+- Trong `FileTWrite.java`, 3 luồng `w1`, `w2`, `w3` thực hiện thao tác I/O ghi ra 3 file độc lập (`bai4_file1.txt`, `bai4_file2.txt`, `bai4_file3.txt`) gần như đồng thời.
+- Điểm lợi: Khi một luồng đang chờ ổ đĩa ghi dữ liệu (I/O wait), các luồng khác có thể tận dụng thời gian CPU/hệ thống để chuẩn bị dữ liệu và ghi file của mình, giúp rút ngắn tổng thời gian hoàn thành khi xử lý nhiều file lớn và không bị phụ thuộc lẫn nhau.
+
+26. Khi 3 luồng cùng đọc 3 tập tin khác nhau và in nội dung ra màn hình kết quả cùng lúc, thứ tự các dòng chữ in ra có luôn giống hệt nhau ở mọi lần chạy không? Vì sao?
+Trả lời:
+- Không luôn giống hệt nhau ở mọi lần chạy.
+- Dẫn chứng từ thực tế đã chạy `FileTWrite` và `FileTReader`: Khi test `FileTWrite`, máy có thể in `[Ghi xong] bai4_file3.txt` trước rồi mới đến `file2`, `file1`; tương tự ở `FileTReader`, `r3` có thể đọc xong trước `r1` và `r2`.
+- Lý do: Sau khi gọi `r1.start(); r2.start(); r3.start();`, thứ tự và thời lượng cấp phát CPU cho từng luồng do Bộ lập lịch luồng (Thread Scheduler) của hệ điều hành và JVM quyết định một cách không tất định (non-deterministic), tùy tải hệ thống tại thời điểm chạy.
+
+27. Thế nào là tình trạng tranh chấp dữ liệu khi nhiều luồng cùng làm việc trên một tài nguyên chung?
+Trả lời:
+- Tranh chấp dữ liệu (Race Condition) xảy ra khi hai hay nhiều luồng cùng truy cập và thay đổi một tài nguyên chung (biến, đối tượng, hoặc tập tin) tại cùng một thời điểm mà không có cơ chế điều phối thứ tự, dẫn đến dữ liệu bị ghi đè, đọc thiếu, sai lệch kết quả hoặc hỏng cấu trúc dữ liệu.
+
+28. Ở bài tập có một luồng ghi và một luồng đọc cùng thao tác trên một tập tin giống nhau, nếu không đồng bộ hóa thì sự cố gì dễ xảy ra?
+Trả lời:
+Dựa trên bài `BaiTap3_DongBoHoa.java` (cùng thao tác trên `bai4_dongbo.txt`):
+- Luồng đọc (`readerThread`) có thể chạy trước khi luồng ghi (`writerThread`) tạo xong file -> gây lỗi `FileNotFoundException` hoặc đọc phải file rỗng (`null`).
+- Luồng đọc có thể đọc ngay lúc luồng ghi mới ghi được một nửa dữ liệu -> đọc phải dữ liệu dở dang, sai lệch.
+- Hai luồng mở ghi và đọc đè lên cùng một file đồng thời trên hệ điều hành có thể gây xung đột khóa file hoặc mất dữ liệu vừa ghi.
+
+29. Cơ chế đồng bộ hóa luồng giải quyết việc tranh chấp tài nguyên chung theo nguyên tắc nào?
+Trả lời:
+- Nguyên tắc loại trừ tương hỗ (Mutual Exclusion): Tại một thời điểm chỉ cho phép **duy nhất một luồng** được nắm giữ khóa (monitor lock) để đi vào vùng code hoặc phương thức `synchronized` thao tác trên tài nguyên chung. Các luồng khác muốn vào phải đứng chờ bên ngoài cho đến khi luồng hiện tại thực hiện xong và nhả khóa.
+- Kết hợp phối hợp thứ tự bằng `wait()` và `notifyAll()` (như trong `SharedFileController` của `BaiTap3_DongBoHoa.java`):
+  + `writeData(...)` kiểm tra `while (hasNewData) wait();` -> ghi xong đặt `hasNewData = true; notifyAll();` để báo cho luồng đọc.
+  + `readNext(...)` kiểm tra `while (!hasNewData && !finished) wait();` -> đọc xong đặt `hasNewData = false; notifyAll();` để báo cho luồng ghi tiếp tục lượt mới.
+
+30. Khi dùng đồng bộ hóa để bảo vệ dữ liệu chung, ta phải chấp nhận đánh đổi điều gì?
+Trả lời:
+- Phải chấp nhận đánh đổi về **hiệu năng và tốc độ thực thi**:
+  1. Giảm mức độ song song vì các luồng phải xếp hàng chờ nhau tại các khối/hàm `synchronized` (trong `BaiTap3_DongBoHoa.java`, Reader và Writer phải chạy luân phiên từng lượt chứ không đọc/ghi ồ ạt cùng lúc).
+  2. Tốn thêm chi phí quản lý khóa (lock overhead) và chuyển trạng thái `Blocked`/`Waiting` của JVM.
+  3. Nếu thiết kế thứ tự khóa hoặc `wait`/`notify` không khéo sẽ dễ phát sinh nguy cơ deadlock (khóa chết).
+
+============================================================
+PHẦN 2: BÀI 5 - TCP SOCKET & MÔ PHỎNG FTP (CÂU 31 - 60)
+============================================================
+
+31. Trong mô hình mạng máy tính, ổ cắm giao tiếp mạng (Socket) nằm giữa hai tầng nào và có vai trò gì?
+Trả lời:
+- Theo mô hình TCP/IP (tài liệu Bài 5, Hình 1), Socket nằm giữa **Tầng Ứng dụng (Application layer)** và **Tầng Giao vận (Transport layer)**.
+- Vai trò: Socket là cửa giao tiếp (giao diện lập trình do máy trạm tạo ra và được hệ điều hành quản lý) cho phép các ứng dụng ở tầng trên có thể gửi và nhận thông điệp qua mạng thông qua các giao thức giao vận như TCP hoặc UDP ở tầng dưới, thông qua một số hiệu cổng (Port Number) xác định.
+
+32. Tại sao khi truyền tin qua mạng đã có địa chỉ IP để định danh máy tính rồi mà vẫn cần thêm số hiệu cổng?
+Trả lời:
+- Địa chỉ IP chỉ định danh được **một máy tính** (host) trên mạng, nhưng trên cùng một máy tính có thể chạy hàng chục ứng dụng mạng khác nhau cùng lúc (trình duyệt web, FTP Server, TCP Server...).
+- Số hiệu cổng (Port Number, từ `0` đến `65535`) giúp tầng giao vận phân biệt và định danh chính xác **tiến trình / ứng dụng cụ thể** nào trên máy tính đó sẽ nhận gói tin đến.
+- Dẫn chứng từ code Bài 5: Trên cùng máy `127.0.0.1`, các bài chạy đồng thời mà không đụng nhau nhờ dùng các port khác nhau:
+  + `bai5_th1/TCPServer.java`: `static final int PORT = 1234;`
+  + `bai5_th2/TCPServer.java`: `static final int PORT = 1235;`
+  + `bai5_th3/frmClient.java`: lắng nghe port `1236`
+  + `bai5_th6_ftp/FTPServer.java`: `public static final int PORT = 10000;`
+
+33. Trong Java có 3 loại ổ cắm giao tiếp mạng chính nào? Bài 5 tập trung dùng loại nào?
+Trả lời:
+Theo tài liệu Bài 5 (mục 5.1.1), Java cung cấp 3 loại socket:
+1. Stream Socket (TCP): Dùng với lớp `Socket` và `ServerSocket`, tạo luồng dữ liệu hai chiều, đáng tin cậy, có thứ tự, không trùng lặp.
+2. Datagram Socket (UDP): Dùng với lớp `DatagramSocket`, truyền gói tin độc lập, không đảm bảo thứ tự, có thể mất/trùng.
+3. Multicast Socket: Dùng với lớp `MulticastSocket` (kế thừa `DatagramSocket`), gửi dữ liệu đến nhiều bên nhận cùng lúc.
+- **Bài 5 tập trung hoàn toàn vào Stream Socket (TCP)** sử dụng `ServerSocket` và `Socket`.
+
+34. Tại sao nói giao thức TCP cung cấp dịch vụ truyền dữ liệu tin cậy và có thứ tự?
+Trả lời:
+- Tin cậy: Mọi dữ liệu gửi đi qua TCP đều có cơ chế kiểm tra lỗi, báo nhận (ACK) từ bên nhận; nếu gói tin bị mất hoặc hỏng trên đường truyền, TCP tự động truyền lại cho đến khi nhận được đúng dữ liệu.
+- Có thứ tự & không trùng lặp: TCP đánh số thứ tự từng byte/gói dữ liệu, nên bên nhận luôn ghép lại thành một luồng byte liên tục đúng chính xác thứ tự mà bên gửi đã ghi ra (ví dụ `out.println(...)` ở client thì server đọc bằng `in.nextLine()` đúng thứ tự từng dòng).
+
+35. Trước khi máy khách và máy chủ có thể trao đổi thông điệp qua TCP, hai phía bắt buộc phải thực hiện bước gì?
+Trả lời:
+- Hai phía bắt buộc phải **thiết lập liên kết 2 chiều (bắt tay 3 bước - 3-way handshake)**:
+  + Phía Server khởi tạo `ServerSocket(PORT)` để mở cổng lắng nghe và gọi `server.accept()` chờ kết nối.
+  + Phía Client khởi tạo `new Socket(host, port)` để gửi yêu cầu kết nối tới đúng IP và Port của Server.
+  + Chỉ khi Server chấp nhận (`accept()` trả về đối tượng `Socket`), đường truyền 2 chiều mới được thiết lập để đọc/ghi dữ liệu qua `getInputStream()` và `getOutputStream()`.
+- Dẫn chứng từ code: Trong `bai5_th1/frmClient.java`, client gọi `new Socket("127.0.0.1", 1234)` kết nối tới `new ServerSocket(1234)` của `bai5_th1/TCPServer.java`.
+
+36. Sự khác nhau về vai trò giữa ổ cắm lắng nghe của máy chủ và ổ cắm giao tiếp trực tiếp giữa hai bên là gì?
+Trả lời:
+- Ổ cắm lắng nghe (`ServerSocket` — ví dụ `private ServerSocket server;` trong `bai5_th1/TCPServer.java`): Chỉ dùng duy nhất ở phía Server để gắn với một cổng cố định (`new ServerSocket(PORT)`), làm nhiệm vụ **chờ và tiếp nhận** các yêu cầu kết nối mới từ các Client (`server.accept()`). Bản thân `ServerSocket` không dùng để gửi/nhận dữ liệu trực tiếp.
+- Ổ cắm giao tiếp trực tiếp (`Socket` — ví dụ `Socket socket = server.accept()` bên Server và `new Socket("127.0.0.1", 1234)` bên Client): Được tạo riêng cho **mỗi phiên kết nối với từng Client**, cung cấp `getInputStream()` và `getOutputStream()` để hai bên thực sự trao đổi dữ liệu qua lại.
+
+37. Khi máy chủ chạy đến lệnh chờ chấp nhận kết nối nhưng chưa có máy khách nào kết nối tới, chương trình máy chủ sẽ làm gì tại dòng lệnh đó?
+Trả lời:
+- Khi chạy đến `server.accept()` mà chưa có Client nào kết nối tới, đây là một lời gọi chặn (**blocking call**): luồng hiện tại của Server sẽ **tạm dừng (đứng chờ tại dòng lệnh đó)** và không chạy xuống các dòng lệnh phía dưới cho đến khi có một Client thực sự kết nối vào cổng đang lắng nghe (hoặc `ServerSocket` bị đóng).
+- Dẫn chứng từ code (`bai5_th1/TCPServer.java`):
+  `while ((socket = server.accept()) != null) { new ServerThread(socket, "Client#" + i); ... }`
+  -> Dòng `new ServerThread(...)` chỉ chạy sau khi `server.accept()` nhận được một kết nối mới.
+
+38. Tại sao trong các bài thực hành máy chủ TCP, mỗi khi có một máy khách mới kết nối vào, máy chủ lại tạo ra một luồng xử lý riêng? Nếu không tạo luồng riêng thì sao?
+Trả lời:
+- Tạo luồng xử lý riêng (như `new ServerThread(socket, "Client#" + i);` trong `bai5_th1/TCPServer.java` và `bai5_th2/TCPServer.java`, hoặc `new Thread(() -> handleClient(client, serverDirPath)).start();` trong `bai5_th6_ftp/FTPServer.java`) để luồng chính của Server lập tức quay lại vòng lặp `while` gọi `server.accept()` đón Client tiếp theo, cho phép **nhiều Client kết nối và giao tiếp song song cùng lúc**.
+- Nếu không tạo luồng riêng: Server sẽ xử lý tuần tự từng Client trên luồng chính; trong lúc đang phục vụ Client thứ nhất (ví dụ đang đọc/ghi hoặc chờ Client 1 nhập), mọi Client khác kết nối vào đều bị kẹt chờ, không được phản hồi cho đến khi Client 1 ngắt kết nối.
+
+39. Khi chạy thử chương trình máy khách - máy chủ TCP ở Bài 1 và Bài 2, phải chạy phía nào trước? Nếu chạy ngược lại sẽ gặp lỗi gì?
+Trả lời:
+- Phải chạy phía **Máy chủ (`TCPServer.java`) trước** để mở cổng (`1234` ở Bài 1, `1235` ở Bài 2) và lắng nghe kết nối, sau đó mới chạy phía **Máy khách (`frmClient.java`)**.
+- Nếu chạy ngược lại (chạy `frmClient` khi `TCPServer` chưa bật), lúc Client gọi `new Socket("127.0.0.1", 1234)` không có tiến trình nào mở cổng đó, hệ thống sẽ ném ngoại lệ `java.net.ConnectException: Connection refused` và trong `frmClient.java` sẽ bật hộp thoại thông báo: `"Không kết nối được Server: Connection refused..."`.
+
+40. Nếu chạy thử cả máy chủ và máy khách trên cùng một máy tính thì máy khách kết nối vào địa chỉ IP nào? Còn khi chạy trên 2 máy khác nhau trong cùng mạng LAN thì phải đổi thành địa chỉ gì?
+Trả lời:
+- Chạy trên cùng một máy tính: Kết nối vào địa chỉ loopback **`127.0.0.1`** (hoặc `localhost`).
+  + Dẫn chứng từ code: Trong `bai5_th1/frmClient.java` và `bai5_th2/frmClient.java` đang dùng `new Socket("127.0.0.1", ...);`.
+- Chạy trên 2 máy khác nhau trong cùng mạng LAN: Phải đổi `"127.0.0.1"` thành **địa chỉ IP nội bộ (LAN IP) của máy đang chạy Server** (ví dụ `192.168.1.10`, kiểm tra bằng `ipconfig` trên Windows hoặc `hostname -I` trên Ubuntu).
+  + Dẫn chứng từ code: Trong `bai5_th3/frmClient.java` và `bai5_th6_ftp/frmFTPClient.java`, chương trình cho sẵn ô nhập `txtHost` / `txtDomain` để người dùng nhập trực tiếp IP của máy Server khi chạy trên 2 máy khác nhau.
+
+41. Giả sử máy chủ đang lắng nghe ở cổng 1234, nhưng máy khách lại gõ nhầm sang cổng 1235 rồi bấm gửi thì chuyện gì xảy ra?
+Trả lời:
+- Client sẽ gửi yêu cầu kết nối TCP tới cổng `1235` thay vì `1234`.
+- Nếu trên máy đó không có chương trình nào mở cổng `1235`, kết nối bị từ chối ngay lập tức (`ConnectException: Connection refused`).
+- Nếu vô tình có một chương trình khác (như `bai5_th2/TCPServer` đang chạy ở cổng `1235`) đang lắng nghe ở cổng đó, Client sẽ kết nối nhầm vào Server khác và gửi sai định dạng dữ liệu dẫn đến lỗi hoặc trả về kết quả sai (như `bai5_th2` sẽ không tách được định dạng `so1@pheptoan@so2`).
+
+42. Sau khi ghi một dòng chuỗi vào luồng xuất để gửi qua mạng, tại sao cần gọi lệnh đẩy dữ liệu đi ngay (hoặc bật chế độ tự đẩy)? Nếu quên thì bên nhận bị sao?
+Trả lời:
+- Các luồng xuất trong Java thường sử dụng bộ nhớ đệm (buffer) để gom nhiều dữ liệu rồi mới ghi xuống mạng một lần nhằm tối ưu tốc độ. Vì vậy sau khi ghi một chuỗi/gói tin nhỏ, phải gọi `flush()` (như `dos.flush();` trong `FTPServer.java` và `frmFTPClient.java`) hoặc bật tham số `autoFlush = true` trên `PrintWriter` (như `new PrintWriter(..., true)` trong `bai5_th1`, `bai5_th2`, `bai5_th3`).
+- Nếu quên gọi `flush()` / không bật `autoFlush`: Dữ liệu có thể bị giữ lại trong bộ đệm của máy gửi chưa truyền qua mạng ngay; khi đó bên nhận đứng chờ ở hàm đọc (`in.nextLine()` hoặc `dis.readUTF()`) sẽ bị **treo (block) mãi** không nhận được tin, dẫn đến cả hai bên cùng đứng chờ nhau.
+
+43. Tại sao sau khi kết thúc giao tiếp, cả phía máy khách và luồng xử lý bên máy chủ đều nên gọi lệnh đóng kết nối mạng?
+Trả lời:
+- Để **giải phóng tài nguyên hệ thống** (file descriptor / socket handle của hệ điều hành, bộ nhớ đệm, luồng nhập/xuất gắn với socket) và **tránh rò rỉ tài nguyên (resource leak)** khi Server chạy lâu dài với nhiều lượt kết nối.
+- Đồng thời, việc đóng socket (`socket.close()` hoặc dùng `try-with-resources`) sẽ gửi tín hiệu kết thúc (EOF / TCP FIN) để đầu bên kia biết phiên truyền tin đã xong và thoát khỏi vòng lặp đọc dữ liệu.
+- Dẫn chứng từ code:
+  + Trong `bai5_th1/frmClient.java`: dùng `try (Socket socket = ...; PrintWriter out = ...; Scanner in = ...)` tự động đóng sau mỗi lần gửi/nhận.
+  + Trong `bai5_th1/ServerThread.java`: đặt `socket.close();` trong khối `finally`.
+
+44. Nếu chương trình máy chủ đang chạy ngầm chưa tắt mà em bấm chạy lại thêm một lần nữa trên cùng một cổng 1234, hệ thống sẽ báo lỗi gì và xử lý thế nào?
+Trả lời:
+- Hệ thống sẽ báo lỗi **`java.net.BindException: Address already in use: bind`** (hoặc `Address already in use`), vì tại một thời điểm trên cùng một địa chỉ IP chỉ có duy nhất một `ServerSocket` được quyền chiếm giữ một số hiệu cổng.
+- Cách xử lý:
+  1. Dừng tiến trình Server cũ đang chạy ngầm (trong Eclipse bấm nút **Stop** màu đỏ ở tab Console hoặc kiểm tra Console dropdown để tắt các instance cũ; hoặc trên OS dùng lệnh tìm và kill PID đang giữ port 1234).
+  2. Hoặc đổi sang một số hiệu cổng khác chưa có ứng dụng nào dùng rồi chạy lại.
+
+45. Ở bài thực hành máy tính từ xa (truyền 2 số nguyên và phép toán lên máy chủ), làm thế nào để máy chủ nhận và tách đúng 3 giá trị đó ra để tính toán?
+Trả lời:
+- Phía Client (`bai5_th2/frmClient.java`) ghép 2 số nguyên và phép toán thành một chuỗi duy nhất ngăn cách bởi ký tự phân tách `@`:
+  `String chuoi = so1 + "@" + pheptoan + "@" + so2;` rồi gửi qua `out.println(chuoi);`.
+- Phía Server (`bai5_th2/ServerThread.java`) nhận nguyên dòng bằng `String chuoi = in.nextLine().trim();`, sau đó tạo đối tượng `Scanner sc = new Scanner(chuoi);`, thiết lập dấu phân cách `sc.useDelimiter("@");` và đọc lần lượt đúng 3 giá trị:
+  + `int so1 = sc.nextInt();`
+  + `String pheptoan = sc.next();`
+  + `int so2 = sc.nextInt();`
+
+46. Ở bài thực hành máy tính từ xa, khi người dùng chọn phép chia và nhập số thứ hai bằng 0, phía máy chủ cần kiểm tra điều kiện gì để không bị lỗi?
+Trả lời:
+- Trong Java, phép chia số nguyên cho 0 (`so1 / 0`) sẽ ném ra ngoại lệ `ArithmeticException: / by zero` làm văng khỏi khối xử lý và ngắt kết nối client. (Hoặc chia số thực `(float) so1 / so2` khi `so2 == 0` sẽ trả về `Infinity` thiếu thân thiện).
+- Vì vậy phía Server cần kiểm tra điều kiện `if (so2 == 0)` trước khi thực hiện phép chia.
+- Dẫn chứng từ code (`bai5_th2/ServerThread.java`):
+  ```java
+  } else if (pheptoan.equals("/")) {
+      if (so2 == 0) {
+          out.println("Loi chia cho 0");
+      } else {
+          out.println((float) so1 / so2);
+      }
+  }
+  ```
+
+47. Trong bài thực hành viết ứng dụng chat 2 máy qua TCP, tại sao chỉ cần xây dựng một chương trình duy nhất cài lên cả hai máy thay vì tách riêng Máy chủ và Máy khách?
+Trả lời:
+- Vì trong ứng dụng Chat 2 chiều ngang hàng (peer-to-peer), **cả hai máy đều đóng đồng thời cả 2 vai trò**:
+  + Vai trò **Server**: Luôn mở sẵn một cổng (`ServerSocket` trong `ThreadChat`) để lắng nghe và nhận tin nhắn từ máy kia gửi tới bất cứ lúc nào.
+  + Vai trò **Client**: Khi người dùng bấm nút `Send`, chương trình chủ động tạo `Socket` kết nối tới IP và cổng của máy kia để gửi tin nhắn đi.
+- Nhờ gộp cả `ThreadChat` (Server lắng nghe) và `btnsendActionPerformed` (Client gửi) vào cùng `frmClient.java` (`bai5_th3`), chỉ cần một chương trình duy nhất cài lên cả 2 máy là chat được hai chiều.
+
+48. Trong chương trình chat 2 máy, luồng lắng nghe chạy ngầm có nhiệm vụ gì? Nếu bỏ luồng này đi thì chức năng nào của ứng dụng chat bị mất?
+Trả lời:
+- Nhiệm vụ của luồng lắng nghe (`ThreadChat.java` trong `bai5_th3`): Chạy ngầm liên tục ở vòng lặp `while (true)` gọi `server.accept()` để đón kết nối từ máy đối phương gửi tới, đọc dòng tin nhắn (`in.nextLine()`) và cập nhật hiển thị lên vùng chat `txtchat` thông qua `chat.Hienthi(...)`.
+- Nếu bỏ luồng này đi: Chương trình sẽ **mất hoàn toàn chức năng nhận tin nhắn từ máy khác gửi tới** (hoặc nếu đưa `server.accept()` lên luồng giao diện chính thì cả cửa sổ chat sẽ bị treo đứng không bấm nút `Send` được).
+
+49. Khi thử nghiệm bài chat trên hai máy tính thật nhưng gửi tin nhắn không tới được dù code không lỗi, cần kiểm tra 2 vấn đề mạng phổ biến nào đầu tiên?
+Trả lời:
+1. **Tường lửa (Firewall):** Tường lửa của Windows Defender hoặc `ufw` trên Ubuntu đang chặn cổng lắng nghe của ứng dụng (ví dụ cổng `1236`), khiến gói tin kết nối từ máy kia bị drop. Cần tắt tạm hoặc mở rule cho phép cổng đó.
+2. **Sai địa chỉ IP hoặc khác lớp mạng (Network Mode):** Nhập nhầm `127.0.0.1` thay vì IP LAN thật của máy nhận, hoặc hai máy (nhất là máy ảo VMware để chế độ NAT thay vì Bridged) không nằm cùng dải mạng LAN nên không thông tới nhau được (kiểm tra bằng lệnh `ping`).
+
+50. Ở bài thực hành quét cổng của một máy chủ bất kỳ, chương trình dùng cách nào để biết một số cổng cụ thể đang hoạt động hay không?
+Trả lời:
+- Chương trình thử tạo kết nối TCP (`Socket`) tới cặp `(host, port)` đó:
+  + Nếu kết nối **thành công** (không ném ngoại lệ `IOException`) -> chứng tỏ có dịch vụ đang lắng nghe tại cổng đó -> cổng đang mở (hoạt động), in số cổng lên `txtPorts`.
+  + Nếu kết nối **ném ra `IOException`** (bị từ chối hoặc hết thời gian chờ) -> cổng đó đang đóng hoặc bị chặn, bỏ qua và chuyển sang cổng tiếp theo.
+- Dẫn chứng từ code (`bai5_th4/frmQuetPort.java`):
+  ```java
+  try (Socket s = new Socket()) {
+      s.connect(new InetSocketAddress(host, p), 50);
+      SwingUtilities.invokeLater(() -> txtPorts.append("Port đang mở: " + p + "\n"));
+  } catch (IOException ignored) {
+  }
+  ```
+
+51. Khi chạy bài quét cổng trên một dải rộng (như từ cổng 1024 đến 65535), tại sao nếu chỉ dùng vòng lặp tuần tự đơn luồng thì chương trình chạy rất lâu?
+Trả lời:
+- Có hơn 64.500 cổng cần kiểm tra. Nếu dùng `new Socket(host, port)` mặc định theo vòng lặp tuần tự đơn luồng, mỗi cổng đóng hoặc bị firewall lọc có thể mất thời gian chờ timeout mạng từ vài giây đến hàng chục giây -> tổng thời gian chạy có thể lên tới hàng giờ đồng hồ, đồng thời làm treo cứng giao diện Swing nếu chạy trên EDT.
+- Trong `bai5_th4/frmQuetPort.java`, chương trình khắc phục bằng cách: (1) Đẩy vòng lặp quét sang một `Thread` riêng để không treo UI, và (2) Đặt timeout ngắn `50ms` trong `s.connect(new InetSocketAddress(host, p), 50)`.
+
+52. Ở bài thực hành đọc thông tin kết nối tại máy cục bộ và máy kết nối trên cổng 80, bốn thông tin địa chỉ và cổng chính có thể đọc được từ đối tượng kết nối là gì?
+Trả lời:
+Khi kết nối thành công bằng `Socket socket = new Socket(host, 80)` trong `bai5_th5/ThongTinSocket.java`, 4 thông tin chính đọc được từ đối tượng `Socket` là:
+1. Địa chỉ IP máy cục bộ: `socket.getLocalAddress().getHostAddress()`
+2. Số hiệu cổng máy cục bộ (ephemeral port do OS tự cấp): `socket.getLocalPort()`
+3. Địa chỉ IP (và tên miền) của máy đích (Remote): `socket.getInetAddress().getHostAddress()` / `getHostName()`
+4. Số hiệu cổng của máy đích (Remote Port, ở đây là `80`): `socket.getPort()`
+
+53. Giao thức truyền tải tập tin FTP chuẩn thường sử dụng hai số hiệu cổng mặc định nào và mục đích của từng cổng là gì?
+Trả lời:
+Theo tài liệu Bài 5 (mục 5.2.1 & 5.2.2, Hình 4), giao thức FTP chuẩn sử dụng 2 cổng:
+- **Cổng 21 (Control Connection - Kết nối điều khiển):** Dùng để thiết lập phiên làm việc và truyền các thông tin điều khiển, câu lệnh (đăng nhập, chuyển thư mục, yêu cầu tải lên/tải xuống...) và mã phản hồi giữa Client và Server.
+- **Cổng 20 (Data Connection - Kết nối dữ liệu):** Dùng chuyên biệt cho việc truyền tải nội dung dữ liệu thực sự của tập tin hoặc danh sách thư mục giữa Client và Server.
+
+54. Trong hoạt động của giao thức FTP, kết nối điều khiển và kết nối dữ liệu khác nhau thế nào về thời gian duy trì?
+Trả lời:
+- **Control Connection (Kết nối điều khiển - cổng 21):** Được tạo ra đầu tiên khi phiên FTP bắt đầu và **được duy trì liên tục trong suốt toàn bộ thời gian phiên làm việc** diễn ra cho đến khi người dùng thoát.
+- **Data Connection (Kết nối dữ liệu - cổng 20):** Chỉ được tạo ra tạm thời khi có nhu cầu truyền một tập tin (hoặc danh sách tập tin) và **tự động ngắt ngay sau khi quá trình truyền dữ liệu đó hoàn tất**.
+
+55. Giao thức FTP có 3 phương thức truyền dữ liệu chính nào? Phương thức truyền theo dòng (luồng byte) hoạt động ra sao?
+Trả lời:
+Theo tài liệu Bài 5 (mục 5.2.3), FTP có 3 phương thức truyền dữ liệu:
+1. **Stream mode** (truyền theo dòng)
+2. **Block mode** (truyền theo khối)
+3. **Compressed mode** (truyền có nén — dùng kỹ thuật run-length encoding)
+- Hoạt động của **Stream mode**: Hoạt động dựa trên tính tin cậy của giao thức TCP. Dữ liệu được truyền đi dưới dạng các byte có cấu trúc không liên tiếp; thiết bị gửi chỉ đơn thuần đẩy luồng dữ liệu byte qua kết nối TCP tới phía nhận mà không chèn thêm trường tiêu đề (header) phân định khối nào; kết thúc truyền được báo hiệu bằng việc đóng kết nối dữ liệu.
+
+56. Trong bài thực hành mô phỏng FTP, bước đầu tiên khi máy khách kết nối tới máy chủ là bước gì và máy khách phải gửi những thông tin nào lên?
+Trả lời:
+- Bước đầu tiên là **Đăng nhập (`Login` / `DANGNHAP`)** để xác thực tài khoản trước khi được phép xem thư mục, upload hay download.
+- Máy khách phải mở kết nối tới `FTPServer` (cổng `10000`) và gửi lên 3 thông tin:
+  1. Chuỗi lệnh `"DANGNHAP"`
+  2. Tên đăng nhập (`username`, mặc định `"tu"`)
+  3. Mật khẩu (`password`, mặc định `"tu"`)
+- Dẫn chứng từ code (`bai5_th6_ftp/frmFTPClient.java` trong `loginAction()`):
+  ```java
+  dos.writeUTF("DANGNHAP");
+  dos.writeUTF(txtUser.getText().trim());
+  dos.writeUTF(new String(txtPass.getPassword()));
+  dos.flush();
+  ```
+
+57. Ở phía máy chủ mô phỏng FTP, tại sao chương trình lại quy ước các chuỗi lệnh (như lệnh đăng nhập, tải lên, tải xuống, thoát) kết hợp với cấu trúc rẽ nhánh?
+Trả lời:
+- Vì Client và Server giao tiếp trên cùng một luồng kết nối TCP liên tục (trong vòng lặp `while (running)` của `FTPServer.java`). Server cần một giao thức ứng dụng (Application Protocol) đơn giản để phân biệt Client đang muốn thực hiện thao tác nào trong 4 chức năng (`"DANGNHAP"`, `"UPLOAD"`, `"DOWNLOAD"`, `"THOAT"`).
+- Việc quy ước chuỗi lệnh kết hợp với cấu trúc rẽ nhánh `switch (cmd)` giúp Server điều phối chính xác từng luồng xử lý và đọc đúng định dạng tham số tiếp theo tương ứng với mỗi lệnh (ví dụ: gặp `"DANGNHAP"` thì đọc `user` + `pass`; gặp `"UPLOAD"` thì đọc `fileName` + `size` + nội dung file; gặp `"THOAT"` thì đặt `running = false` để thoát vòng lặp).
+
+58. Khi máy chủ gửi danh sách tên tập tin trong thư mục về cho máy khách hiển thị, tại sao máy chủ phải gửi con số tổng số lượng tập tin trước rồi mới gửi từng tên tập tin?
+Trả lời:
+- Vì phía máy khách không biết trước thư mục trên máy chủ hiện có bao nhiêu tập tin. Nếu máy chủ chỉ gửi liên tiếp các tên tập tin mà không báo số lượng trước, máy khách sẽ không biết vòng lặp đọc kết thúc ở đâu (đọc quá sẽ bị treo chờ ở hàm `readUTF()`, hoặc thoát sớm thì thiếu file).
+- Gửi tổng số lượng `n` trước giúp máy khách dùng đúng vòng lặp `for (int i = 0; i < n; i++)` để đọc vừa đủ `n` tên tập tin rồi dừng lại cập nhật lên `JList`.
+- Dẫn chứng từ code:
+  + Phía Server (`FTPServer.java` - `sendFileList`): `dos.writeInt(files.length);` rồi lặp `dos.writeUTF(f.getName());`.
+  + Phía Client (`frmFTPClient.java` - `updateServerFolder`): `int n = dis.readInt();` rồi `for (int i = 0; i < n; i++) { dm.addElement(dis.readUTF()); }`.
+
+59. Khi người dùng bấm nút tải tập tin lên (upload) trong bài mô phỏng FTP, máy khách phải gửi những gì lên máy chủ theo đúng thứ tự?
+Trả lời:
+Theo code thực tế trong `bai5_th6_ftp/frmFTPClient.java` (`uploadAction()`), máy khách gửi lên máy chủ theo đúng 4 bước tuần tự sau:
+1. Chuỗi tín hiệu lệnh: `dos.writeUTF("UPLOAD");`
+2. Tên tập tin cần upload: `dos.writeUTF(file.getName());`
+3. Kích thước tập tin (tính bằng byte): `dos.writeLong(file.length());` (để Server biết chính xác cần đọc bao nhiêu byte trước khi dừng).
+4. Toàn bộ dữ liệu nhị phân (các byte nội dung) của tập tin đọc từ `FileInputStream` ghi qua `dos.write(buf, 0, read)` rồi gọi `dos.flush();`.
+*(Tương ứng bên `FTPServer.java` ở `case "UPLOAD"` cũng đọc lại đúng thứ tự: `dis.readUTF()` lấy `fileName` -> `dis.readLong()` lấy `size` -> `copyBytes(dis, fos, size)` ghi đủ `size` byte ra file).*
+
+60. Khi thực hiện chức năng tải tập tin lên hoặc tải tập tin về trong bài FTP, tại sao phải dùng luồng nhị phân có bộ đệm để truyền nội dung tập tin thay vì luồng văn bản?
+Trả lời:
+- Có 2 lý do quan trọng:
+  1. **Truyền được mọi loại tập tin nguyên vẹn (không chỉ file text):** Luồng văn bản (`PrintWriter` / `Scanner` / `FileReader`) xử lý dữ liệu theo bảng mã ký tự (character encoding) và ngắt dòng (`\r\n`, `\n`), nên nếu truyền các tập tin nhị phân như hình ảnh (`.jpg`, `.png`), file nén (`.zip`), file thực thi (`.exe`), file âm thanh/PDF... sẽ làm biến đổi byte dữ liệu và hỏng file hoàn toàn. Luồng nhị phân (`FileInputStream` / `FileOutputStream` / `DataInputStream` / `DataOutputStream`) truyền chính xác từng byte thô (`raw bytes`) nên giữ nguyên vẹn 100% nội dung mọi loại file.
+  2. **Tối ưu hiệu năng và bộ nhớ:** Sử dụng mảng byte bộ đệm (`byte[] buf = new byte[8192];` trong `FTPServer.copyBytes` và `frmFTPClient`) giúp đọc/ghi theo từng khối 8KB thay vì từng byte lẻ tẻ hay nạp toàn bộ file lớn vào RAM cùng lúc, vừa tăng tốc độ truyền qua mạng vừa tránh tràn bộ nhớ.
